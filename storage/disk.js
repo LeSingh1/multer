@@ -2,6 +2,7 @@ var fs = require('fs')
 var os = require('os')
 var path = require('path')
 var crypto = require('crypto')
+var MulterError = require('../lib/multer-error')
 
 function getFilename (req, file, cb) {
   crypto.randomBytes(16, function (err, raw) {
@@ -34,6 +35,12 @@ DiskStorage.prototype._handleFile = function _handleFile (req, file, cb) {
       if (err) return cb(err)
 
       var finalPath = path.join(destination, filename)
+      var resolvedDest = path.resolve(destination)
+      var resolvedFinal = path.resolve(finalPath)
+
+      if (resolvedFinal !== resolvedDest && !resolvedFinal.startsWith(resolvedDest + path.sep)) {
+        return cb(new MulterError('DANGEROUS_FILENAME', file.fieldname))
+      }
 
       if (file.stream.destroyed) return
 
